@@ -69,26 +69,44 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- AI Integration Point ---       
 
     async function translateText(text, sourceLang, targetLang) {
-         const prompt = `Translate the following ${sourceLang} sentence or word into ${targetLang}: [${text}], please ensure it captures both the literal meaning and cultural context where applicable. NEED JUST THE TRANSLATION NO EXTRA TEXT NOR EXPLANATION.`;
-
+        const systemPrompt = `You are a translation engine. You translate text from ${sourceLang} to ${targetLang}.
+    
+    RULES:
+    - Output ONLY the translation. Nothing else.
+    - No quotes, no brackets, no explanations, no notes.
+    - No phrases like "here is the translation" or "translated text:".
+    - Preserve tone and cultural nuance where relevant, but do not add commentary about it.
+    - If the input is a single word or short phrase, output only the equivalent short translation — do not expand it into a sentence.`;
+    
+        const userPrompt = `Text to translate:
+    ${text}`;
+    
         try {
-            const response = await fetch("http://192.168.1.182:11434/api/generate", {
+            const response = await fetch("http://127.0.0.1:1234/v1/chat/completions", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    model: "phi3:latest",
-                    prompt: prompt,
+                    model: "qwen2.5-coder-1.5b-instruct",
+                    messages: [
+                        { role: "system", content: systemPrompt },
+                        { role: "user", content: userPrompt }
+                    ],
+                    temperature: 0.2,
                     stream: false,
                 })
             });
-
+    
             if (!response.ok) throw new Error("API call failed");
             const data = await response.json();
-            console.log(prompt)
-            console.log(data.response)
-            return data.response
+            let translation = data.choices[0].message.content.trim();
+    
+            // Safety net: strip wrapping quotes/brackets small models tend to add
+            translation = translation.replace(/^["'\[\(]+|["'\)\]]+$/g, '').trim();
+    
+            console.log(userPrompt);
+            console.log(translation);
+            return translation;
         }
-
         catch(e) {
             console.error("Translation Error:", e);
             throw e;
