@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    model: "qwen2.5-coder-1.5b-instruct",
+                    model: "minicpm5-2b",
                     messages: [
                         { role: "system", content: systemPrompt },
                         { role: "user", content: userPrompt }
